@@ -1,0 +1,23 @@
+*{box-sizing:border-box}body{margin:0;background:#0a0a0c;color:#f3ead2;font-family:"Noto Sans TC",system-ui,sans-serif}
+header{text-align:center;padding:28px 16px 8px}.brand{font-size:34px;font-weight:800;color:#e8c15a;letter-spacing:2px}
+.slogan{color:#c9a227;margin-top:4px}.sub{color:#9a927c;font-size:13px;margin-top:6px}
+main{max-width:960px;margin:0 auto;padding:16px}
+.card{background:#141419;border:1px solid #3a3220;border-radius:16px;padding:20px;margin:16px 0}
+.search-card{border-color:#c9a227;box-shadow:0 0 24px rgba(201,162,39,.15)}
+h1{margin:0 0 14px;font-size:24px}h2{margin-top:0}h3{color:#e8c15a}
+form{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:180px;min-height:52px;font-size:18px;
+  background:#0d0d10;color:#fff;border:1px solid #554a2a;border-radius:12px;padding:0 14px}
+button{min-height:52px;padding:0 20px;border-radius:12px;border:1px solid #554a2a;background:#1d1d24;color:#f3ead2;font-size:16px;cursor:pointer}
+button.gold{background:linear-gradient(180deg,#e8c15a,#c9a227);color:#1a1405;font-weight:800;border:none}
+.status{min-height:26px;margin-top:12px;color:#e8c15a}.status.error{color:#ff8a7a}
+.blink{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e8c15a;margin-right:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.15}}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.quick button{min-height:40px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#0d0d10;border:1px solid #2c2c34;border-radius:12px;padding:12px}
+.stat .k{color:#9a927c;font-size:13px}.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.up{color:#ff7a6b}.down{color:#5ad08a}canvas{width:100%;height:260px;background:#0d0d10;border-radius:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #2c2c34;text-align:left}
+.hint,.meta{color:#9a927c;font-size:13px;margin-top:8px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+footer{text-align:center;color:#9a927c;font-size:13px;padding:20px}
+@media(max-width:640px){.brand{font-size:26px}form button{flex:1}input{font-size:17px}}

@@ -1,0 +1,28 @@
+# Render Blueprint (DEV/TEST only — do not deploy LIVE without Lin approval)
+# Free web service: 512MB RAM, spins down after 15 min idle, ~1 min wake.
+# DATABASE_URL must be injected from an external PostgreSQL provider
+# (Render free Postgres expires after 30 days and is deleted — not a central DB).
+services:
+  - type: web
+    name: coe-stock-webapp
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: test
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: AI_PROVIDER
+        value: rule-based

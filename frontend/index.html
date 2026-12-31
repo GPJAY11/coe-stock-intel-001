@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>愛思AI股票分析站｜COE-STOCK-INTEL-001</title>
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">愛思AI股票分析站</div>
+  <div class="slogan">尋你所愛・愛你所思</div>
+  <div class="sub">COE-STOCK-INTEL-001 獨立雲端 Web App（DEV/TEST）・免登入查詢・官方盤後資料</div>
+</header>
+
+<main>
+  <section class="card search-card">
+    <h1>直接搜尋分析</h1>
+    <form id="searchForm" novalidate>
+      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off"
+             placeholder="輸入股票代號或名稱，例如 2330、台積電、0050">
+      <button type="submit" class="gold">開始 AI 研究</button>
+    </form>
+    <div id="status" class="status" aria-live="polite"></div>
+    <div class="quick">
+      <button data-q="2330">2330 台積電</button><button data-q="2317">2317 鴻海</button>
+      <button data-q="2454">2454 聯發科</button><button data-q="0050">0050 元大台灣50</button>
+      <button data-q="6488">6488 環球晶</button>
+    </div>
+  </section>
+
+  <section id="result"></section>
+
+  <section class="card" id="memberCard">
+    <h2>會員</h2>
+    <div id="authArea">
+      <form id="authForm" novalidate>
+        <input id="email" type="email" placeholder="Email" autocomplete="email">
+        <input id="password" type="password" placeholder="密碼（至少 8 碼）" autocomplete="current-password">
+        <button type="submit" class="gold">登入</button>
+        <button type="button" id="registerBtn">註冊</button>
+      </form>
+      <div class="hint">訪客可直接查詢；登入後可儲存自選股與個人研究報告。</div>
+    </div>
+    <div id="memberArea" hidden>
+      <div id="meLine"></div>
+      <div class="row"><button id="logoutBtn">登出</button>
+      <button id="addWatchBtn">把目前股票加入自選</button>
+      <button id="refreshMemberBtn">重新整理自選/報告</button></div>
+      <h3>我的自選股</h3><div id="watchlist"></div>
+      <h3>我的研究報告</h3><div id="reports"></div>
+    </div>
+  </section>
+
+  <footer>
+    研究工具，非投資建議。不連券商、不自動交易、不保證獲利。資料來源：TWSE／TPEx 官方盤後資料，標示資料日期。
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
