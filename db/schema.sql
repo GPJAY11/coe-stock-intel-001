@@ -105,3 +105,64 @@ CREATE TABLE IF NOT EXISTS audit_log (
   user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   action TEXT NOT NULL, detail JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ===== Member system V1.0 (compatible extension; users remains canonical members table) =====
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status TEXT NOT NULL DEFAULT 'active';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS member_profiles (
+  member_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  preferred_market TEXT NOT NULL DEFAULT 'TW',
+  investment_style TEXT NOT NULL DEFAULT 'long-term',
+  risk_preference TEXT NOT NULL DEFAULT 'balanced',
+  notification_settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS member_research (
+  research_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  stock_code TEXT NOT NULL, stock_name TEXT, market TEXT NOT NULL DEFAULT 'TW',
+  research_type TEXT NOT NULL DEFAULT 'note', research_content TEXT NOT NULL,
+  analysis_date DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_member_research_member ON member_research(member_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS member_reports (
+  report_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  report_title TEXT NOT NULL, report_content JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_member_reports_member ON member_reports(member_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS member_login_logs (
+  log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  email TEXT, login_time TIMESTAMPTZ NOT NULL DEFAULT now(),
+  login_status TEXT NOT NULL CHECK (login_status IN ('success','failed','logout')),
+  device_type TEXT
+);
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS token_blacklist (
+  jti TEXT PRIMARY KEY, member_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE task_queue ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE task_queue ADD COLUMN IF NOT EXISTS result JSONB;
+ALTER TABLE task_queue ADD COLUMN IF NOT EXISTS analysis_id UUID;
+-- Spec-name views (read mapping; writes go through users/watchlist to preserve existing data)
+CREATE OR REPLACE VIEW members AS
+  SELECT id AS member_id, email, password_hash, display_name, avatar_url, account_status,
+         email_verified, role, created_at, updated_at, last_login_at FROM users;
+CREATE OR REPLACE VIEW member_watchlist AS
+  SELECT id AS watchlist_id, user_id AS member_id, code AS stock_code, name AS stock_name,
+         market, created_at FROM watchlist;

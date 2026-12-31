@@ -37,18 +37,41 @@
     <div id="authArea">
       <form id="authForm" novalidate>
         <input id="email" type="email" placeholder="Email" autocomplete="email">
-        <input id="password" type="password" placeholder="密碼（至少 8 碼）" autocomplete="current-password">
+        <input id="password" type="password" placeholder="密碼（至少 8 碼，含英文與數字）" autocomplete="current-password">
         <button type="submit" class="gold">登入</button>
-        <button type="button" id="registerBtn">註冊</button>
+        <button type="button" id="forgotBtn">忘記密碼</button>
       </form>
-      <div class="hint">訪客可直接查詢；登入後可儲存自選股與個人研究報告。</div>
+      <h3>註冊新會員</h3>
+      <form id="registerForm" novalidate>
+        <input id="regName" type="text" placeholder="會員暱稱" autocomplete="nickname">
+        <input id="regEmail" type="email" placeholder="Email" autocomplete="email">
+        <input id="regPassword" type="password" placeholder="密碼（至少 8 碼，含英文與數字）" autocomplete="new-password">
+        <input id="regConfirm" type="password" placeholder="確認密碼" autocomplete="new-password">
+        <label class="terms"><input id="regTerms" type="checkbox"> 我同意服務條款及隱私權政策（個資僅用於會員自選股與研究紀錄）</label>
+        <button type="submit" class="gold">註冊</button>
+      </form>
+      <div class="hint">訪客可直接查詢；登入後可儲存自選股與個人研究報告。DEV/TEST 免費方案未寄驗證信。</div>
     </div>
     <div id="memberArea" hidden>
       <div id="meLine"></div>
       <div class="row"><button id="logoutBtn">登出</button>
       <button id="addWatchBtn">把目前股票加入自選</button>
-      <button id="refreshMemberBtn">重新整理自選/報告</button></div>
+      <button id="refreshMemberBtn">重新整理</button></div>
+      <h3>個人中心</h3>
+      <form id="profileForm" novalidate>
+        <input id="pfName" type="text" placeholder="暱稱">
+        <select id="pfStyle"><option value="long-term">長期投資</option><option value="swing">波段研究</option><option value="both">長線＋波段</option></select>
+        <select id="pfRisk"><option value="conservative">保守</option><option value="balanced">平衡</option><option value="aggressive">積極</option></select>
+        <button type="submit" class="gold">儲存設定</button>
+      </form>
       <h3>我的自選股</h3><div id="watchlist"></div>
+      <h3>個人研究紀錄</h3>
+      <form id="researchForm" novalidate>
+        <input id="rsCode" type="text" placeholder="股票代號">
+        <input id="rsContent" type="text" placeholder="研究筆記">
+        <button type="submit" class="gold">保存紀錄</button>
+      </form>
+      <div id="research"></div>
       <h3>我的研究報告</h3><div id="reports"></div>
     </div>
   </section>

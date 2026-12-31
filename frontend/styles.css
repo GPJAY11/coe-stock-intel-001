@@ -21,3 +21,4 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 .hint,.meta{color:#9a927c;font-size:13px;margin-top:8px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 footer{text-align:center;color:#9a927c;font-size:13px;padding:20px}
 @media(max-width:640px){.brand{font-size:26px}form button{flex:1}input{font-size:17px}}
+select{min-height:52px;background:#0d0d10;color:#fff;border:1px solid #554a2a;border-radius:12px;padding:0 12px;font-size:16px}.terms{display:flex;align-items:center;gap:8px;color:#cbbf9d;font-size:14px;flex:1 1 100%}.terms input{flex:0;min-width:auto;min-height:auto;width:20px;height:20px}

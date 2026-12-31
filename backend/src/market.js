@@ -212,3 +212,57 @@ export function analyzeSeries(stock, history, fundamentals) {
     dataNotice: '免費官方盤後資料，非即時行情；分析為研究參考，非投資建議，不保證獲利。',
   };
 }
+
+// ---- Chip (三大法人), MOPS revenue & major announcements: free official sources ----
+const missing = (what, source) => ({ status: 'missing', note: `${what}資料缺失（來源暫無或抓取失敗），不編造。`, source });
+export async function loadChip(stock, tradeDate) {
+  try {
+    if (stock.exchange === 'TWSE') {
+      const d = String(tradeDate || '').replace(/-/g, '');
+      const j = await cached(`t86:${d}`, () =>
+        fetchJson(`https://www.twse.com.tw/rwd/zh/fund/T86?date=${d}&selectType=ALLBUT0999&response=json`, 15000, 0), 3600e3);
+      const r = (j.data || []).find(x => x[0] === stock.code);
+      if (!r) return missing('籌碼面', 'TWSE T86');
+      return { status: 'ok', dataDate: tradeDate, unit: '股', source: 'TWSE T86 三大法人買賣超日報（官方盤後）',
+        foreignNet: num(r[4]), trustNet: num(r[10]), dealerNet: num(r[11]), totalNet: num(r[18]) };
+    }
+    const all = await cached('tpex3insti', () =>
+      fetchJson('https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading', 30000, 2), 3600e3);
+    const r = all.find(x => x.SecuritiesCompanyCode === stock.code);
+    if (!r) return missing('籌碼面', 'TPEx tpex_3insti_daily_trading');
+    return { status: 'ok', dataDate: rocToIso(r.Date), unit: '股',
+      source: 'TPEx tpex_3insti_daily_trading 三大法人買賣超（官方盤後，最新一期）',
+      foreignNet: num(r['ForeignInvestorsIncludeMainlandAreaInvestors-Difference'] ?? r['Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference']),
+      trustNet: num(r['SecuritiesInvestmentTrustCompanies-Difference']),
+      dealerNet: num(r['Dealers-Difference']), totalNet: num(r.TotalDifference) };
+  } catch { return missing('籌碼面', stock.exchange === 'TWSE' ? 'TWSE T86' : 'TPEx 3insti'); }
+}
+export async function loadMopsRevenue(stock) {
+  try {
+    const url = stock.exchange === 'TWSE'
+      ? 'https://openapi.twse.com.tw/v1/opendata/t187ap05_L'
+      : 'https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O';
+    const all = await cached(`mopsrev:${stock.exchange}`, () => fetchJson(url, 20000, 1), 6 * 3600e3);
+    const r = all.find(x => x['公司代號'] === stock.code);
+    if (!r) return missing('MOPS 月營收', url);
+    const ym = String(r['資料年月'] || '');
+    return { status: 'ok', source: '公開資訊觀測站 MOPS 月營收（t187ap05，官方）', unit: '千元',
+      dataMonth: ym.length === 5 ? `${Number(ym.slice(0, 3)) + 1911}-${ym.slice(3)}` : ym,
+      revenue: num(r['營業收入-當月營收']), momPct: num(r['營業收入-上月比較增減(%)']),
+      yoyPct: num(r['營業收入-去年同月增減(%)']), cumulativeYoyPct: num(r['累計營業收入-前期比較增減(%)']) };
+  } catch { return missing('MOPS 月營收', 'MOPS t187ap05'); }
+}
+export async function loadMajorNews(stock) {
+  try {
+    const url = stock.exchange === 'TWSE'
+      ? 'https://openapi.twse.com.tw/v1/opendata/t187ap04_L'
+      : 'https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O';
+    const all = await cached(`mopsnews:${stock.exchange}`, () => fetchJson(url, 30000, 2), 3600e3);
+    const items = all.filter(x => (x['公司代號'] || x.SecuritiesCompanyCode) === stock.code)
+      .slice(0, 5).map(x => ({ date: rocToIso(x['發言日期']), title: String(x['主旨'] || '').replace(/\s+/g, ' ').trim(),
+        clause: x['符合條款'] || null }));
+    return { status: items.length ? 'ok' : 'empty',
+      note: items.length ? undefined : '近期重大訊息清單中無此公司公告（不代表無新聞）。',
+      source: '公開資訊觀測站 MOPS 重大訊息（t187ap04，官方）', items };
+  } catch { return { ...missing('重大訊息', 'MOPS t187ap04'), items: [] }; }
+}

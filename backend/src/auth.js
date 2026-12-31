@@ -19,7 +19,7 @@ const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 export function signToken(user) {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url({ alg: 'HS256', typ: 'JWT' });
-  const payload = b64url({ sub: user.id, email: user.email, role: user.role, iat: now, exp: now + 7 * 24 * 3600 });
+  const payload = b64url({ sub: user.id, email: user.email, role: user.role, tv: user.tokenVersion || 0, jti: crypto.randomUUID(), iat: now, exp: now + 7 * 24 * 3600 });
   const sig = crypto.createHmac('sha256', SECRET).update(`${header}.${payload}`).digest('base64url');
   return `${header}.${payload}.${sig}`;
 }
@@ -34,3 +34,6 @@ export function verifyToken(token) {
     return data;
   } catch { return null; }
 }
+
+export const sha256 = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
+export const randomToken = () => crypto.randomBytes(32).toString('base64url');

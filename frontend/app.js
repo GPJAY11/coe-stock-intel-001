@@ -71,6 +71,18 @@ function renderReport(r) {
     <table><tr><th>期間</th><th>保守</th><th>中性</th><th>樂觀</th><th>假設</th></tr>
     ${r.scenarios.map(s => `<tr><td>${s.months} 個月</td><td>${fmt(s.conservative)}</td><td>${fmt(s.neutral)}</td><td>${fmt(s.optimistic)}</td><td>${esc(s.basis)}</td></tr>`).join('')}
     </table>
+    <h3>籌碼面（三大法人）</h3>
+    ${r.chip?.status === 'ok' ? `<table><tr><th>外資買賣超</th><th>投信</th><th>自營商</th><th>合計</th></tr>
+      <tr><td>${fmt(r.chip.foreignNet, 0)} 股</td><td>${fmt(r.chip.trustNet, 0)} 股</td><td>${fmt(r.chip.dealerNet, 0)} 股</td><td>${fmt(r.chip.totalNet, 0)} 股</td></tr></table>
+      <p class="meta">${esc(r.chip.source)}・資料日 ${esc(r.chip.dataDate)}</p>` : `<p class="meta">${esc(r.chip?.note || '籌碼面資料缺失')}</p>`}
+    <h3>MOPS 月營收</h3>
+    ${r.mopsRevenue?.status === 'ok' ? `<p>資料年月 ${esc(r.mopsRevenue.dataMonth)}・當月營收 ${fmt(r.mopsRevenue.revenue, 0)} 千元・月增 ${fmt(r.mopsRevenue.momPct, 1)}%・年增 ${fmt(r.mopsRevenue.yoyPct, 1)}%・累計年增 ${fmt(r.mopsRevenue.cumulativeYoyPct, 1)}%</p>
+      <p class="meta">${esc(r.mopsRevenue.source)}</p>` : `<p class="meta">${esc(r.mopsRevenue?.note || 'MOPS 月營收缺失')}</p>`}
+    <h3>重大訊息</h3>
+    ${r.majorNews?.items?.length ? '<table><tr><th>發言日期</th><th>主旨</th></tr>' +
+      r.majorNews.items.map(n => `<tr><td>${esc(n.date)}</td><td>${esc(n.title)}</td></tr>`).join('') + '</table>'
+      : `<p class="meta">${esc(r.majorNews?.note || '近期無重大訊息')}</p>`}
+    <p class="meta">${esc(r.majorNews?.source || '')}</p>
     <p class="meta">來源：${esc(r.source)}・資料日 ${esc(r.tradeDate)}・產生時間 ${esc(r.generatedAt)}<br>${esc(r.dataNotice)}<br>${esc(r.riskNotice)}</p>
   </section>`;
   drawChart(r.history);
@@ -100,8 +112,11 @@ async function refreshMember() {
   try {
     const me = await api('/api/auth/me');
     $('authArea').hidden = true; $('memberArea').hidden = false;
-    $('meLine').textContent = `已登入：${me.user.email}（${me.user.role}）`;
-    const [watch, reports] = await Promise.all([api('/api/watchlist'), api('/api/reports')]);
+    $('meLine').textContent = `已登入：${me.user.displayName || ''} ${me.user.email}（${me.user.role}）`;
+    const [watch, reports, research] = await Promise.all([api('/api/watchlist'), api('/api/reports'), api('/api/member/research')]);
+    $('pfName').value = me.user.displayName || ''; if (me.profile) { $('pfStyle').value = me.profile.investmentStyle || 'long-term'; $('pfRisk').value = me.profile.riskPreference || 'balanced'; }
+    $('research').innerHTML = research.research.length ? research.research.map(r => `<div class="row"><span>${esc(r.code)} ${esc(r.content)}</span><button data-del-rs="${esc(r.id)}">刪除</button></div>`).join('') : '<div class="hint">尚無研究紀錄</div>';
+    document.querySelectorAll('[data-del-rs]').forEach(b => b.onclick = async () => { await api(`/api/member/research?id=${encodeURIComponent(b.dataset.delRs)}`, { method: 'DELETE' }); refreshMember(); });
     $('watchlist').innerHTML = watch.watchlist.length
       ? watch.watchlist.map(w => `<div class="row"><button data-analyze="${esc(w.code)}">${esc(w.code)} ${esc(w.name)}</button><button data-del="${esc(w.code)}">移除</button></div>`).join('')
       : '<div class="hint">尚無自選股</div>';
@@ -126,8 +141,42 @@ async function auth(path) {
 $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); analyze($('q').value); });
 document.querySelectorAll('.quick button').forEach(b => b.onclick = () => { $('q').value = b.dataset.q; analyze(b.dataset.q); });
 $('authForm').addEventListener('submit', (e) => { e.preventDefault(); auth('/api/auth/login'); });
-$('registerBtn').onclick = () => auth('/api/auth/register');
-$('logoutBtn').onclick = () => { token = ''; localStorage.removeItem('coe_token'); refreshMember(); };
+$('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({
+      displayName: $('regName').value, email: $('regEmail').value, password: $('regPassword').value,
+      confirmPassword: $('regConfirm').value, termsAccepted: $('regTerms').checked }) });
+    token = data.token; localStorage.setItem('coe_token', token);
+    setStatus(`註冊成功，歡迎 ${esc(data.user.displayName || data.user.email)}`); refreshMember();
+  } catch (err) { setStatus(esc(err.message), true); }
+});
+$('forgotBtn').onclick = async () => {
+  try {
+    const data = await api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: $('email').value }) });
+    setStatus(esc(data.message));
+  } catch (err) { setStatus(esc(err.message), true); }
+};
+$('profileForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/member/profile', { method: 'PUT', body: JSON.stringify({
+      displayName: $('pfName').value, investmentStyle: $('pfStyle').value, riskPreference: $('pfRisk').value }) });
+    setStatus('個人設定已儲存'); refreshMember();
+  } catch (err) { setStatus(esc(err.message), true); }
+});
+$('researchForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/member/research', { method: 'POST', body: JSON.stringify({
+      code: $('rsCode').value || currentReport?.code, name: currentReport?.name, content: $('rsContent').value }) });
+    $('rsContent').value = ''; setStatus('研究紀錄已保存'); refreshMember();
+  } catch (err) { setStatus(esc(err.message), true); }
+});
+$('logoutBtn').onclick = async () => {
+  try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+  token = ''; localStorage.removeItem('coe_token'); setStatus('已登出'); refreshMember();
+};
 $('refreshMemberBtn').onclick = refreshMember;
 $('addWatchBtn').onclick = async () => {
   if (!currentReport) { setStatus('請先查詢一檔股票，再加入自選', true); return; }

@@ -25,3 +25,11 @@ DATABASE_URL=postgres://... DATABASE_SSL=true JWT_SECRET=<長隨機> node src/se
 
 ## 禁止事項（本階段）
 不部署 LIVE、不公開正式服務、不啟用付費、不改正式資料庫、不刪原始資料。
+
+## SOP（2026-12-31 更新）
+- 部署：push GitHub main 後 Render TEST 自動部署（既有服務），啟動時冪等套用 db/schema.sql 建新表。
+- 部署後驗證：/health（dbMode=postgresql）、訪客查 2330、註冊測試帳號、登入、登出後 401。
+- 備份：Neon Free 無排程備份（6 小時 restore history）；上線前需核准備份方案，
+  並定期以 pg_dump 匯出 analysis/users/watchlist 至安全位置（不得含明文密碼，本系統亦無明文）。
+- 金鑰：DATABASE_URL/JWT_SECRET 只放 Render env，不入 GitHub/前端；DEV_RETURN_RESET_TOKEN 公開環境禁止開啟。
+- 回滾：GitHub revert 後 Render 自動重新部署；schema 只加欄位/新表，不刪既有資料，可安全回滾程式。
